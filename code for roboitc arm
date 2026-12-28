@@ -1,0 +1,84 @@
+#include <Servo.h>
+
+Servo baseServo;
+Servo shoulderServo;
+Servo elbowServo;
+Servo gripperServo;
+
+const int potPins[4] = {A0, A1, A2, A3};
+const int homeBtnPin = 2;
+
+
+int curBase = 90;
+int curShoulder = 90;
+int curElbow = 90;
+int curGripper = 60;
+
+
+unsigned long lastPrint = 0;
+
+
+int moveSmooth(int current, int target) {
+  if (current < target) return current + 1;
+  if (current > target) return current - 1;
+  return current;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(homeBtnPin, INPUT_PULLUP);
+
+  baseServo.attach(3);
+  shoulderServo.attach(5);
+  elbowServo.attach(6);
+  gripperServo.attach(9);
+
+ 
+  baseServo.write(curBase);
+  shoulderServo.write(curShoulder);
+  elbowServo.write(curElbow);
+  gripperServo.write(curGripper);
+}
+
+void loop() {
+  int targetBase, targetShoulder, targetElbow, targetGripper;
+
+  if (digitalRead(homeBtnPin) == LOW) {
+    targetBase = 90;
+    targetShoulder = 90;
+    targetElbow = 90;
+    targetGripper = 60;
+  } else {
+    targetBase     = map(analogRead(potPins[0]), 0, 1023, 0, 180);
+    targetShoulder = map(analogRead(potPins[1]), 0, 1023, 0, 180);
+    targetElbow    = map(analogRead(potPins[2]), 0, 1023, 0, 180);
+    targetGripper  = map(analogRead(potPins[3]), 0, 1023, 10, 110);
+  }
+
+  
+  curBase     = moveSmooth(curBase, targetBase);
+  curShoulder = moveSmooth(curShoulder, targetShoulder);
+  curElbow    = moveSmooth(curElbow, targetElbow);
+  curGripper  = moveSmooth(curGripper, targetGripper);
+
+  baseServo.write(curBase);
+  shoulderServo.write(curShoulder);
+  elbowServo.write(curElbow);
+  gripperServo.write(curGripper);
+
+  
+  if (millis() - lastPrint >= 250) {
+    lastPrint = millis();
+    Serial.print("Base: ");     Serial.print(curBase);
+    Serial.print(" | Shoulder: "); Serial.print(curShoulder);
+    Serial.print(" | Elbow: ");    Serial.print(curElbow);
+    Serial.print(" | Gripper: ");  Serial.println(curGripper);
+  }
+
+  delay(15);
+}
+
+
+
+// one day he will come back.
+
